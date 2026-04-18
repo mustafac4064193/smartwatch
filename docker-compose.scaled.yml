@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:16
+    container_name: wearable_db_scaled
+    environment:
+      POSTGRES_DB: wearable_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_scaled_data:/var/lib/postgresql/data
+
+  api1:
+    build: .
+    container_name: wearable_api1
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/wearable_db
+      INSTANCE_ID: api1
+
+  api2:
+    build: .
+    container_name: wearable_api2
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/wearable_db
+      INSTANCE_ID: api2
+
+  nginx:
+    image: nginx:latest
+    container_name: wearable_nginx
+    depends_on:
+      - api1
+      - api2
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+
+volumes:
+  postgres_scaled_data:
